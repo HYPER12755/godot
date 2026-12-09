@@ -12,6 +12,8 @@ func run() -> bool:
 		"res://scripts/net/NakamaClient.gd",
 		"res://studio/packages/rust-core/Cargo.toml",
 		"res://studio/server/nakama/go.mod",
+		"res://studio/server/fastpath/go.mod",
+		"res://addons/fastpath/FastPathClient.gd",
 	]
 	var ok := true
 	for path in required:
