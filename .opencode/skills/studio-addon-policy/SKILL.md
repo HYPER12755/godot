@@ -17,7 +17,7 @@ description: Use when deciding whether to install, replace, remove or upgrade a 
 | proton_scatter | scatter/procedural placement |
 | simplegrasstextured | grass rendering helper |
 | terrabrush | terrain painting |
-| nakama_godot | Nakama client SDK, nested standalone repo |
+| nakama_godot | Nakama client SDK, vendored directory |
 | mod_loader (GodotModLoader v7.0.1) | runtime ZIP mods, export hooks, profiles; source clone in `addons/godot-mod-loader/` with `.gdignore` |
 | godot_agent_cli (GDLI) | terminal playtesting: inspect, click, screenshot, traces; core enabled |
 | gdli_evolution | autonomous improvement proposals; installed but disabled until owner approves |
@@ -41,7 +41,7 @@ If any test fails, build a small in-project solution or ask the owner.
 ## Install and register
 
 ```text
-addons/<name>/            copy or git clone here; nested repo only when we intend to fork
+addons/<name>/            copy files here; this is an independent monorepo with no nested repos
 project.godot             [editor_plugins] enabled=PackedStringArray("res://addons/<name>/plugin.cfg", ...)
 ```
 
@@ -53,4 +53,4 @@ Read the changelog first. Upgrade in a single isolated step: copy/clone new vers
 
 ## Remove
 
-Disable in `project.godot`, delete the addon folder, re-run smoke test and a windowed scene. Check for leftover references in scripts, scenes and docs. Never delete a nested repo the owner still wants.
+Disable in `project.godot`, delete the addon folder, re-run smoke test and a windowed scene. Check for leftover references in scripts, scenes and docs. Never delete vendored source the owner still wants.

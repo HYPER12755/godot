@@ -20,6 +20,8 @@ Master operating skills live in `.opencode/skills/` (studio-os, learn, rust-gdex
 
 The caveman voice skills are opt-in — activate only when the user asks for caveman mode; attribution in `studio/docs/skill-attributions.md`.
 
+Independent monorepo: all vendored source is tracked directly; never reintroduce nested git repos or submodules.
+
 Addons are curated per category in `studio/docs/addon-manifest.json`; install or upgrade them with `python3 tools/provision-addons.py` and the `addon-provisioner` skill, not by hand.
 
 Hard-won discoveries are permanent: use the `learn` skill and keep `studio/docs/LEARNINGS.md` synced to this file, `plan.md`, `README.md` and `studio/docs/`. See LEARNINGS.md L-0001 (ModLoader autoload order), L-0003 (editor import for new class_name scripts), L-0005 (editor service regenerates `.godot`).

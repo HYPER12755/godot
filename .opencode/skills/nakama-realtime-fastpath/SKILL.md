@@ -5,7 +5,7 @@ description: Use for Nakama realtime work in this project: protobuf-default serv
 
 # Nakama Realtime Fastpath
 
-Our self-contained Nakama stack uses binary protobuf instead of JSON for realtime. Server fork version `moon-godot-1.0.0` (base v3.42.0-18), client fork version `moon-godot-1.0.0` (base v2.1.0-111). Both are nested repos with local branch/tag `moon-godot-1.0.0`.
+Our self-contained Nakama stack uses binary protobuf instead of JSON for realtime. Server fork version `moon-godot-1.0.0` (base v3.42.0-18), client fork version `moon-godot-1.0.0` (base v2.1.0-111). Both are vendored directories patched as `moon-godot-1.0.0`.
 
 ## What changed
 
@@ -25,5 +25,5 @@ This is not 100×. UDP/custom transport and server tick redesign are required fo
 - Use `send_match_state_raw_async` for game state; binary codec converts raw bytes to protobuf `bytes` fields.
 - Do not enable binary for a new message type until its decoder is added and tested; unknown types fall back to JSON.
 - Never log tokens or raw session data.
-- After upgrading either nested repo, rebase the patch branch, rerun `go test -bench . -benchmem` and Godot's `res://scripts/TestRunner.tscn`, then bump the patch version and base commit in `MOONGODOT_PATCHES.md`.
+- After upgrading either vendored copy, re-apply the patch version, rerun `go test -bench . -benchmem` and Godot's `res://scripts/TestRunner.tscn`, then bump the patch version and base commit in `MOONGODOT_PATCHES.md`.
 - Verify with a live Nakama+Postgres instance before calling a realtime feature done; the smoke test only proves the client loads.

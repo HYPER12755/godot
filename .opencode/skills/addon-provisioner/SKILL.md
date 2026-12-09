@@ -31,7 +31,7 @@ python3 tools/provision-addons.py --force --only dialogic
 python3 tools/provision-addons.py --dry-run
 ```
 
-Sources: `registry` uses the official Godot Asset Library API (`asset_id` → `download_url`), `release` uses the latest GitHub release asset matching `asset_pattern`, `github` clones a pinned ref with submodules, `local` means already provided by another path. Network calls bypass the machine proxy.
+Sources: `registry` uses the official Godot Asset Library API (`asset_id` → `download_url`), `release` uses the latest GitHub release asset matching `asset_pattern`, `github` clones a pinned ref with submodules, `local` means already provided by another path. Network calls bypass the machine proxy. Downloaded copies are vendored files, not submodules.
 
 ## Registration
 

@@ -15,7 +15,6 @@ Ask the owner for: game title, one-sentence hook, target platform, price range, 
 - `gametemplate.gdextension` and the Rust crate names only if the game needs its own native module; keep them generic otherwise.
 - `export_presets.cfg`: export filenames, Android package name, app name, version.
 - `README.md`, `AGENTS.md`, `opencode.json` MCP project path if the folder is renamed.
-- `.gitmodules` only if nested repos change.
 
 Never rename the folder or remote without explicit owner confirmation.
 

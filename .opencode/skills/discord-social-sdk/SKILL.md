@@ -5,7 +5,7 @@ description: Use when adding Discord Social SDK features to the game: rich prese
 
 # Discord Social SDK
 
-Unofficial Godot wrapper around Discord Social SDK. Installed from release v5.0.3: `addons/discord_social_sdk/lib/discord.gdextension`, enabled in `project.godot` under `[gdextension]` as `discord`. Source clone: `addons/discord-social-sdk/` (kept with `.gdignore`, registered as a nested repo).
+Unofficial Godot wrapper around Discord Social SDK. Installed from release v5.0.3: `addons/discord_social_sdk/lib/discord.gdextension`, enabled in `project.godot` under `[gdextension]` as `discord`. Source clone: `addons/discord-social-sdk/` (kept with `.gdignore`, registered as a vendored directory).
 
 Docs: https://thiagola92.github.io/discord-social-sdk-docs/, repository: https://github.com/thiagola92/discord-social-sdk.
 

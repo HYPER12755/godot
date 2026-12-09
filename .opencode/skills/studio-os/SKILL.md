@@ -46,7 +46,7 @@ MoonDrive/                     Godot opens THIS folder as the project
 ├── .opencode/agents/studio.md primary agent that force-loads studio-os
 └── studio/                    non-Godot tooling, one place
     ├── packages/rust-core/    workspace: src/core + src/gdext
-    ├── server/nakama/         Nakama v3.42.0 source, nested repo
+    ├── server/nakama/         Nakama v3.42.0 source, vendored directory
     ├── docs/ design/ production/ qa/ tests/
     └── tools/ infra/ platform/ build/
 ```
