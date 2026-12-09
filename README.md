@@ -1,0 +1,55 @@
+# Game Template
+
+Production-ready monorepo template for building games with Godot 4.7.2, a Rust GDExtension, and a Nakama game server.
+
+## Stack
+
+- Godot 4.7.2 stable (Forward Plus desktop, Compatibility mobile)
+- Rust GDExtension workspace with modular crates
+- Nakama server source in `studio/server/nakama/` (customizable fork)
+- Nakama Godot client in `addons/nakama_godot/`
+- Godot MCP plugin, Terrain3D, and other editor addons in `addons/`
+- Agent skills in `.agents/skills/` and `.agents/opencode/skills/`
+
+## Layout
+
+- `scenes/` — main scene and UI scenes
+- `scripts/core/` — EventBus, ServiceLocator, GameRoot
+- `scripts/gameplay/` — player controller and gameplay systems
+- `scripts/ui/` — HUD, menus
+- `scripts/net/` — Nakama HTTP client
+- `assets/` — empty typed asset folders
+- `studio/packages/rust-core/` — Rust workspace
+- `studio/server/nakama/` — Nakama server source (standalone git repo)
+- `addons/` — Godot plugins including the Nakama Godot client
+- `studio/docs/` — architecture, design, multiplayer, physics, API docs
+- `tools/`, `infra/`, `.github/workflows/` — build, deploy and CI
+
+## Run
+
+```bash
+DISPLAY=:1 /data/home/godot/Godot_v4.7.2-stable_linux.x86_64 --path . --editor
+/data/home/godot/Godot_v4.7.2-stable_linux.x86_64 --path . res://scenes/main.tscn
+```
+
+## Build Rust
+
+```bash
+cd packages/rust-core
+cargo check
+cargo build --release
+```
+
+## Start Nakama
+
+```bash
+studio/tools/dev-nakama.sh
+```
+
+## Agent skills
+
+`.opencode/skills/` holds the operating system for solo studio work: `studio-os` (load first), `learn`, `rust-gdextension`, `rust-porting-gate`, `studio-addon-policy`, `studio-online-research`, `money-release`, `project-bootstrap`, `godot-mod-loader`, `godot-rust-docs` (full markdown rip of https://godot-rust.github.io/ and its book at https://godot-rust.github.io/book/index.html). `.agents/skills/` holds 159 engine, genre, art, audio, level, QA and production skills; agents must load all relevant ones via `router`, not rely on memory. `.opencode/agents/studio.md` is the default primary agent and force-loads `studio-os`. Discoveries are preserved in `studio/docs/LEARNINGS.md`. Restart opencode after config changes.
+
+## Tests
+
+Open `scripts/TestRunner.tscn` in Godot and run it. CI checks are in `.github/workflows/ci.yml`.
