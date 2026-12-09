@@ -1,0 +1,91 @@
+# GDLI Evolution
+
+GDLI records command activity as you develop your game. Its local dashboard lets you see what agents tried, where commands failed, and which steps took repeated attempts. Evolution uses that evidence to prompt agents to remove blockers by autonomously improving the project. It then watches later use to check whether each change helped.
+
+Evolution comes bundled with GDLI and starts disabled. Once enabled, it investigates findings, freezes acceptance criteria, proposes patches in isolated worktrees, and asks another agent to check them. Changes within the automatic scope can land on the local project branch when their acceptance comparison is grounded in recorded evidence. Other candidates are retained as proposals for your approval.
+
+## Quick start
+
+You need a Godot 4 project, Git, Node.js 18 or later, and the Codex CLI installed and signed in. Run these commands in the folder containing `project.godot`.
+
+```sh
+npm install --global godot-agent-cli
+gdli install .
+```
+
+1. In Godot, open **Project → Project Settings → Plugins** and enable **Godot Agent CLI** and **GDLI Evolution**. Both add-ons are included in the same download, including the Godot Asset Library ZIP.
+2. Commit the installed add-ons and settings on your project branch. Evolution needs a clean Git checkout to deliver changes and attribute later commands to them.
+3. Keep the editor open and use GDLI normally. Evolution uses your local Codex sign-in to run its agents. Restart an already-running game after enabling Evolution so its commands carry the project revision.
+
+To see command activity in your browser, run the following from the project folder.
+
+```sh
+gdli traces dashboard
+```
+
+Open the local URL it prints. This starts a small local web server in the terminal. Leave it running while browsing and press Ctrl+C to stop it. The dashboard can read saved logs with Godot closed. Evolution's automatic worker runs while its enabled editor is open.
+
+## Try a development review
+
+With a saved scene open in the editor, inspect it and open the dashboard.
+
+```sh
+gdli inspect --editor --depth 1
+gdli traces dashboard
+```
+
+In **Bursts**, open the recent activity to see the inspection's outcome, duration and related calls. A burst groups related commands into one development episode. Use **Failed calls** on **Overview** to find episodes where an agent hit a blocker. **Reviews** shows saved evidence packets and findings, with links back to the calls supporting each claim. **Documentation** contains the command reference and a shell for trying commands.
+
+For example, an agent might repeatedly fail to select a target after inspecting it. Evolution can investigate that pattern, fix the acceptance criteria before patching, propose a clearer inspection result, and have another agent compare baseline and candidate. A checked candidate lands automatically only when both its scope and acceptance evidence permit it.
+
+Each delivered change includes a prediction to monitor in later use. No relevant activity means waiting for evidence. A failed window first becomes a suspected regression; confirmation requires another failed window after the confirmation cooldown. A metric target being met is labeled separately from evidence of improvement over baseline. Relevant use from a later project revision marks the measurement as drifted and requires explicit rebaselining. The default attempt budget is three candidates per cycle, with a finite total budget across cycles.
+
+Checks start after **one hour without ordinary development commands**, provided the editor is open. New activity resets that deadline. At that point Evolution checks whether there is enough evidence for an investigation or prediction test. You can inspect its progress in a second terminal.
+
+```sh
+node addons/gdli_evolution/cli.js status
+```
+
+Use a finding ID from that output to inspect its current state and full attempt history.
+
+```sh
+node addons/gdli_evolution/cli.js status F-ID
+node addons/gdli_evolution/cli.js history F-ID
+```
+
+Replace `F-ID` with the actual ID. These commands return JSON. To request a check immediately, run `node addons/gdli_evolution/cli.js tick`. Each manual check runs at most one agent stage, and a small amount of activity may still be below the review threshold. A manual check can also run with automatic reviews disabled.
+
+## Review waiting proposals and delivered changes
+
+Run `gdli status` to see warnings about proposals waiting for your approval. In `gdli traces dashboard`, open **Evolution**. Waiting proposals show the reason review is required, changed files, the exact candidate diff, and approval/rejection controls. Enter a review note before approving. Approval delivers that exact commit when its original branch and clean baseline still match. A changed policy, candidate, evaluation or branch requires a fresh review.
+
+**Delivered changes** lists every landed attempt, including automatic and human-approved deliveries, its monitoring status, and its Git commit. Remote commit links work after the commit has been pushed. The dashboard also shows a `git show` command and a local diff view for commits that exist only on your machine.
+
+Terminal approval is available too. Copy the finding revision and full candidate SHA from status or the dashboard.
+
+```sh
+gdli-evolve approve F-ID --revision N --candidate SHA --note "Reviewed the exact patch and comparison"
+gdli-evolve reject F-ID --revision N --candidate SHA --note "Reason for rejecting this candidate"
+```
+
+The default automatic scope covers GDLI command modules, ordinary CLI/core behavior, documentation and skills. Evolution's controller/evaluators, trusted trace/checker and dashboard approval code, maintainer standards, agent configuration, dependency manifests and files outside that scope require review. A mixed candidate waits as a whole. Customize `delivery.automaticPaths` or select `delivery.mode: "review"` in `.gdli/evolution/config.json`; protected files still require approval. The [technical reference](REFERENCE.md) describes the exact policy and acceptance contract.
+
+## Follow the work as a human
+
+Use the **core GDLI dashboard** to browse command activity, inspect an agent's failures and review the evidence behind findings. Evolution's CLI exposes prediction progress, retries, escalations and attempt history. Both use the project's local trace and finding records. Starting the dashboard opens access to that evidence. Enabling Evolution starts automatic improvement work, and Godot warnings surface evaluator errors and escalated finding IDs.
+
+Command metadata is recorded by default. To include argument values and intent text in future calls, run `gdli traces parameters on`. These values can include paths and scripts. A burst's **Show transcript** control can retrieve matching conversation excerpts when local agent history is available. Setup and capture settings are covered in the [tracing and evidence guide](../godot_agent_cli/cli/docs/TRACING.md).
+
+Use `gdli-evolve stop` to pause delivery and cancel a running evaluator and its subprocesses. The command acknowledges success after cancellation; `gdli-evolve resume` permits new work. Closing or disabling the editor add-on cancels its active evaluator and prevents stale results from landing. A Git delivery that finished before the cancellation fence remains recorded in history.
+
+Default limits permit 24 evaluator invocations and 60 minutes of reserved/used evaluator runtime per UTC day, with a 10-minute limit per invocation and three consecutive operational failures per job. Failed calls count. These are work limits, not a dollar cap. Status exposes current use and configured limits.
+
+After repairing an operational failure, use `gdli-evolve retry F-ID --revision N --note "What was repaired"`. A blocked investigator packet can be retried with `gdli-evolve retry E-PACKET-ID --note "What was repaired"`. Status lists blocked job IDs. These actions record the recovery without resetting acceptance criteria, candidate allowances or daily usage.
+
+Experiment comparisons record command parameters inside their isolated baseline/candidate worktrees so the frozen checks can be matched to their evidence. This does not enable parameter capture for ordinary development in your project. Acceptance evidence and agent jobs can be sent through your configured Codex provider; local log storage does not imply offline evaluation.
+
+Keep the project's `.gdli/` directory to retain evidence and attempt history. Failed live predictions preserve the delivered commit; they do not reset your branch. Evolution can prepare another bounded attempt, and you can inspect the original commit to prepare a fix or revert against current work. Pushing the repository and distributing builds follow your release process.
+
+## Technical reference
+
+Predictions can use a JavaScript check, a plain-language question evaluated by an agent, or both. The [technical reference](REFERENCE.md) covers prediction examples, evidence windows, event-driven scheduling, attempt journals, crash recovery, and custom runners. If Godot cannot find Node on its PATH, set `GDLI_EVOLUTION_NODE` to the executable's absolute path.

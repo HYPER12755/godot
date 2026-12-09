@@ -1,0 +1,126 @@
+{
+  "categories": {
+    "sound": {
+      "must_have": [],
+      "note": "Godot AudioServer + scripts/AudioManager.gd; add no third-party audio plugin without a paid licence decision."
+    },
+    "terrain_world": {
+      "must_have": ["terrain_3d"]
+    },
+    "testing_qa": {
+      "must_have": ["godot_agent_cli", "gdunit4"]
+    },
+    "ai_behaviour": {
+      "must_have": ["limboai"]
+    },
+    "dialogue_narrative": {
+      "must_have": ["dialogic"]
+    },
+    "modding": {
+      "must_have": ["godot-mod-loader"]
+    },
+    "network_social": {
+      "must_have": ["nakama_godot", "discord-social-sdk"]
+    },
+    "agent_tooling": {
+      "must_have": ["godot-mcp", "godot_agent_cli"]
+    },
+    "ui_save_localization_vfx_physics": {
+      "must_have": [],
+      "note": "Built-in Godot systems plus project skills; no external addon."
+    }
+  },
+  "addons": [
+    {
+      "name": "terrain_3d",
+      "category": "terrain_world",
+      "source": "github",
+      "url": "https://github.com/TokisanGames/Terrain3D.git",
+      "ref": "main",
+      "addon_subdir": "addons/terrain_3d",
+      "target": "terrain_3d",
+      "plugin_cfg": "res://addons/terrain_3d/plugin.cfg",
+      "licence": "MIT",
+      "big": true
+    },
+    {
+      "name": "godot-mod-loader",
+      "category": "modding",
+      "source": "registry",
+      "asset_id": "4107",
+      "target": "mod_loader",
+      "plugin_cfg": "res://addons/mod_loader/_export_plugin/plugin.cfg",
+      "licence": "CC0",
+      "big": false
+    },
+    {
+      "name": "godot_agent_cli",
+      "category": "agent_tooling",
+      "source": "registry",
+      "asset_id": "5295",
+      "target": "godot_agent_cli",
+      "plugin_cfg": "res://addons/godot_agent_cli/plugin.cfg",
+      "licence": "MIT",
+      "big": false,
+      "use_project_skills": true
+    },
+    {
+      "name": "gdunit4",
+      "category": "testing_qa",
+      "source": "github",
+      "url": "https://github.com/MikeSchulze/gdUnit4.git",
+      "ref": "master",
+      "addon_subdir": "addons/gdUnit4",
+      "target": "gdUnit4",
+      "plugin_cfg": "res://addons/gdUnit4/plugin.cfg",
+      "licence": "MIT",
+      "big": true
+    },
+    {
+      "name": "limboai",
+      "category": "ai_behaviour",
+      "source": "release",
+      "repo": "limbonaut/limboai",
+      "asset_pattern": "gdextension-4.6",
+      "target": "limboai",
+      "gdextension": "res://addons/limboai/bin/limboai.gdextension",
+      "licence": "MIT",
+      "big": true
+    },
+    {
+      "name": "dialogic",
+      "category": "dialogue_narrative",
+      "source": "github",
+      "url": "https://github.com/dialogic-godot/dialogic.git",
+      "ref": "main",
+      "addon_subdir": "addons/dialogic",
+      "target": "dialogic",
+      "plugin_cfg": "res://addons/dialogic/plugin.cfg",
+      "licence": "MIT",
+      "big": true
+    },
+    {
+      "name": "nakama_godot",
+      "category": "network_social",
+      "source": "local",
+      "target": "nakama_godot"
+    },
+    {
+      "name": "discord-social-sdk",
+      "category": "network_social",
+      "source": "release",
+      "repo": "thiagola92/discord-social-sdk",
+      "asset_pattern": "discord_social_sdk.zip",
+      "target": "discord_social_sdk",
+      "gdextension": "res://addons/discord_social_sdk/lib/discord.gdextension",
+      "licence": "MIT",
+      "big": true
+    },
+    {
+      "name": "godot-mcp",
+      "category": "agent_tooling",
+      "source": "local",
+      "target": "godot-mcp"
+    }
+  ]
+}

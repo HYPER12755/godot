@@ -12,3 +12,13 @@
 	path = addons/godot-mod-loader
 	url = https://github.com/GodotModding/godot-mod-loader.git
 	branch = 4.x-dev
+
+[submodule "addons/discord-social-sdk"]
+	path = addons/discord-social-sdk
+	url = https://github.com/thiagola92/discord-social-sdk.git
+	branch = main
+
+[submodule "studio/tools/godot-agent-cli"]
+	path = studio/tools/godot-agent-cli
+	url = https://github.com/tibormester/godot-agent-cli.git
+	branch = main

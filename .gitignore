@@ -24,3 +24,5 @@ binaries/**/*.so
 *.apk
 *.exe
 *.x86_64
+discord*.local.json
+config/*.local.json

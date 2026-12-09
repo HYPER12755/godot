@@ -1,0 +1,286 @@
+const { spawn } = require('child_process');
+const { randomUUID } = require('crypto');
+const { once } = require('events');
+const fs = require('fs');
+const path = require('path');
+const { send, identify, projectRoot } = require('./client');
+const { discover } = require('./discovery');
+const { currentSession, sessionDir, canonicalProject } = require('./sessions');
+const timing = require('./timing');
+const { terminateProcess, killTracked, withModeLock, readOwner, writeOwner, removeOwner, checkLegacy, isRunning } = require('./processes');
+
+const WINDOWS_GODOT =
+  'C:\\Program Files (x86)\\Godot\\Godot_v4.7-stable_mono_win64\\Godot_v4.7-stable_mono_win64\\Godot_v4.7-stable_mono_win64.exe';
+const DEFAULT_GODOT = process.env.GODOT_BIN ||
+  (process.platform === 'win32' && fs.existsSync(WINDOWS_GODOT) ? WINDOWS_GODOT : 'godot');
+
+async function launch(opts) {
+  const root = projectRoot(opts.cwd);
+  const session = opts.session || currentSession();
+  if (opts.inEditor) {
+    const editor = await launch({ ...opts, inEditor: false, editor: true, game: false });
+    if (!editor.ok) return editor;
+    const res = await send(editor.port, 'play', {}, undefined, timing.sendOptions(opts, 'editor'));
+    const line = res.ok ? `${editor.line}\neditor: play started` : `play failed: ${res.err?.message}`;
+    return { ...editor, line, ok: !!res.ok };
+  }
+
+  const mode = opts.editor ? 'editor' : 'game';
+  return withModeLock(root, mode, session, async () => {
+    const owner = readOwner(root, mode, session);
+    const liveOwner = owner && isRunning(owner.pid);
+    if (owner && !liveOwner) removeOwner(root, mode, session, owner.launch_id);
+    const existing = await discover(root, mode, session);
+    if (existing) {
+      const line = `warning: ${mode} already running in session '${session}' (pid=${existing.pid} port=${existing.port}). Reusing it with its current settings.`;
+      return { ...existing, ok: true, launched: false, reused: true, warning: 'already_running', line };
+    }
+    if (liveOwner) {
+      return { ok: false, line: `session '${session}' has a tracked ${mode} (PID ${owner.pid}) that did not confirm its identity. Inspect or close that process before relaunching.` };
+    }
+    checkLegacy(root, mode, session);
+    if (opts.saveTiming) {
+      timing.saveSessionTiming(root, mode, {
+        timeoutMs: opts.timeoutMs ?? timing.DEFAULT_TIMEOUT_MS,
+        warningMs: opts.warningMs ?? timing.DEFAULT_WARNING_MS,
+      }, session);
+    }
+    return launchNew(root, mode, session, opts);
+  });
+}
+
+async function launchNew(root, mode, session, opts) {
+  const godot = opts.godot || DEFAULT_GODOT;
+  const args = [];
+  if (opts.headless) args.push('--headless');
+  args.push('--path', root);
+  if (mode === 'editor') args.push('-e');
+  else if (opts.scene) args.push(opts.scene);
+
+  const dir = sessionDir(root, session);
+  const logPath = path.join(dir, `launch-${mode}.log`);
+  const launchId = randomUUID();
+  const portFile = path.join(dir, `${mode}-${launchId}.port`);
+  fs.writeFileSync(portFile, '', { flag: 'wx' });
+  let retainReservation = false;
+  let watcher;
+  let wake;
+  try {
+    const child = await startChild(godot, args, mode, logPath, launchId, session, opts.headless && opts.transient);
+    const record = { project: canonicalProject(root), session, mode, launch_id: launchId, pid: child.pid, port: null };
+    try {
+      writeOwner(root, mode, session, record);
+    } catch (error) {
+      if (child.exitCode == null && child.signalCode == null) await terminateProcess(child.pid);
+      throw error;
+    }
+    const tag = opts.headless ? `${mode} (headless)` : mode;
+    // Godot publishes its port as soon as it listens. Keep polling as a fallback
+    // for filesystems that don't deliver change notifications and for early exits.
+    try {
+      watcher = fs.watch(portFile, { persistent: false }, () => wake?.());
+      watcher.on('error', () => watcher.close());
+    } catch { /* polling still works */ }
+    const deadline = Date.now() + 40000;
+    while (Date.now() < deadline) {
+      if (child.exitCode != null || child.signalCode != null) {
+        removeOwner(root, mode, session, launchId);
+        return { line: `${mode} exited during launch (check ${logPath})`, ok: false };
+      }
+      const port = Number(fs.readFileSync(portFile, 'utf8').trim());
+      const data = await identify(port, record, Math.min(1000, deadline - Date.now()));
+      if (data) {
+        writeOwner(root, mode, session, { ...record, port });
+        return { ...data, line: `launched ${tag} in session '${session}' pid=${child.pid} port=${port}`, ok: true, launched: true, reused: false };
+      }
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, 150);
+        wake = () => { clearTimeout(timer); resolve(); };
+      });
+      wake = null;
+    }
+    if (opts.transient) {
+      if (child.exitCode == null && child.signalCode == null) await terminateProcess(child.pid);
+      removeOwner(root, mode, session, launchId);
+    } else {
+      retainReservation = true; // A delayed engine may still report its endpoint for a later stop.
+    }
+    return { line: `${tag} pid=${child.pid} did not confirm readiness within 40s (check ${logPath})`, ok: false };
+  } finally {
+    watcher?.close();
+    if (!retainReservation) fs.rmSync(portFile, { force: true });
+  }
+}
+
+async function startChild(godot, args, mode, logPath, launchId, session, transient) {
+  // The official Windows console wrapper runs the engine in another process.
+  if (process.platform === 'win32' && /^godot(?:_v[\w.+-]+)?_console\.exe$/i.test(path.basename(godot))) {
+    const engine = godot.replace(/_console\.exe$/i, '.exe');
+    if (fs.existsSync(engine)) godot = engine;
+  }
+  const fd = fs.openSync(logPath, 'w');
+  let child;
+  try {
+    child = spawn(godot, args, {
+      detached: true, stdio: ['ignore', fd, fd],
+      env: { ...process.env, GDLI_SESSION: session, GDLI_LAUNCH_MODE: mode, GDLI_LAUNCH_ID: launchId,
+        GDLI_TRANSIENT: transient ? '1' : '0' },
+    });
+    await once(child, 'spawn');
+  } finally {
+    fs.closeSync(fd);
+  }
+  child.unref();
+  return child;
+}
+
+async function status(pathArg) {
+  const root = projectRoot(pathArg || process.cwd());
+  const session = currentSession();
+  const [game, editor] = await Promise.all(['game', 'editor'].map((mode) => discover(root, mode, session)));
+  const line = [
+    `project: ${root}`,
+    `session: ${session}`,
+    `game: ${game ? `up (${game.port})` : 'down'}`,
+    `editor: ${editor ? `up (${editor.port})` : 'down'}`,
+  ].join('\n');
+  return { line, session, game: !!game, editor: !!editor };
+}
+
+async function kill(opts) {
+  const root = projectRoot(opts.cwd);
+  if (opts.inEditor) {
+    const editor = await discover(root, 'editor');
+    if (editor) {
+      const res = await send(editor.port, 'stop', {}, undefined, timing.sendOptions(opts, 'editor'));
+      return { ok: res.ok, killed: res.ok, line: res.ok ? 'editor: stopped game' : `stop failed: ${res.err?.message}` };
+    }
+    return { line: 'editor not running' };
+  }
+  const modes = opts.editor ? ['editor'] : opts.game ? ['game'] : ['editor', 'game'];
+  const lines = [];
+  let ok = true;
+  let killed = false;
+  for (const mode of modes) {
+    try {
+      const result = await killTracked(root, mode);
+      if (!result) continue;
+      killed ||= result.killed;
+      lines.push(result.killed ? `stopped ${mode} (pid ${result.pid})` : `${mode} pid ${result.pid} already exited (cleaned up)`);
+    } catch (error) {
+      ok = false;
+      lines.push(error.message);
+    }
+  }
+  return { ok, killed, line: lines.join('\n') || `no GDLI-owned process to stop in session '${currentSession()}'` };
+}
+
+function isFailureList(value) {
+  return Array.isArray(value) && value.every((file) => typeof file === 'string' && file.length > 0);
+}
+
+// Headless compile-check fallback for `gdli check` when no instance is running: boot Godot with the
+// bundled checker script and parse its JSON sentinel + the engine's parse-error text (file:line).
+async function check(opts) {
+  const root = projectRoot(opts.cwd);
+  const godot = opts.godot || DEFAULT_GODOT;
+  const checkerDisk = path.join(root, 'addons', 'godot_agent_cli', 'tools', 'check.gd');
+  if (!fs.existsSync(checkerDisk)) {
+    return { error: `checker missing (${checkerDisk}); run 'gdli install'` };
+  }
+  const r = await runGodotCheck(godot, root, opts);
+  if (r.error) {
+    if (r.error.code === 'ENOENT') return { error: `Godot binary not found: ${godot} (set GODOT_BIN or --godot)` };
+    return { error: `check failed to run: ${r.error.message}` };
+  }
+  return parseCheckResult(r);
+}
+
+function parseCheckResult(r) {
+  const checkerError = (reason) => {
+    const detail = r.stderr.trim().split(/\r?\n/).slice(-8).join('\n');
+    return { error: detail ? `${reason}\n${detail}` : reason };
+  };
+  if (r.signal) return checkerError(`checker terminated by ${r.signal}`);
+  if (r.code !== 0 && r.code !== 1) return checkerError(`checker exited with status ${r.code}`);
+  const prefix = 'GDLI_CHECK_RESULT:';
+  const results = r.stdout.split(/\r?\n/).filter((line) => line.startsWith(prefix));
+  if (results.length === 0) return checkerError('checker produced no result');
+  if (results.length > 1) return checkerError('checker produced multiple results');
+  let failures;
+  try {
+    failures = JSON.parse(results[0].slice(prefix.length));
+  } catch (e) {
+    return checkerError('checker produced invalid result JSON');
+  }
+  if (!isFailureList(failures)) return checkerError('checker returned an invalid list of failing scripts');
+  if (r.code !== (failures.length ? 1 : 0)) {
+    return checkerError(`checker exited with status ${r.code} but reported ${failures.length} failing scripts`);
+  }
+  // Keep the message + its location line; drop the checker's own stack frames ([N] … check_lib.gd).
+  const errLines = (r.stderr || '')
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+$/, ''))
+    .filter((l) => l.trim() && /SCRIPT ERROR|Parse Error|at: GDScript::reload/i.test(l));
+  return { failures, errLines, warning: r.warning };
+}
+
+function runGodotCheck(godot, root, opts) {
+  return new Promise((resolve) => {
+    const timeoutMs = opts.timeoutMs ?? 120000;
+    const warningMs = Math.max(0, Number(opts.warningMs ?? 0));
+    const child = spawn(
+      godot,
+      ['--headless', '--path', root, '--script', 'res://addons/godot_agent_cli/tools/check.gd'],
+      { detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] }
+    );
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+    let warned = false;
+    const startedAt = Date.now();
+    const warningTimer = warningMs > 0 ? setTimeout(() => {
+      if (settled) return;
+      warned = true;
+      if (!opts.json) process.stderr.write(`warning: command still running after ${Date.now() - startedAt}ms\n`);
+    }, warningMs) : null;
+    const timeoutTimer = setTimeout(async () => {
+      if (settled) return;
+      settled = true;
+      if (warningTimer) clearTimeout(warningTimer);
+      let message = `request timed out after ${timeoutMs}ms`;
+      try {
+        await terminateProcess(child.pid);
+      } catch (error) {
+        message += `. Could not verify termination of the checker tree (PID ${child.pid}): ${error.message}`;
+        // The child handle still lets us stop the checker itself if a tree operation failed.
+        try { child.kill('SIGKILL'); } catch (killError) { message += ` (${killError.message})`; }
+      }
+      resolve({ error: new Error(message) });
+    }, timeoutMs);
+    child.stdout.setEncoding('utf8').on('data', (chunk) => { stdout += chunk; });
+    child.stderr.setEncoding('utf8').on('data', (chunk) => { stderr += chunk; });
+    child.once('error', (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeoutTimer);
+      if (warningTimer) clearTimeout(warningTimer);
+      resolve({ error });
+    });
+    child.once('close', (code, signal) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeoutTimer);
+      if (warningTimer) clearTimeout(warningTimer);
+      resolve({
+        code,
+        signal,
+        stdout,
+        stderr,
+        warning: warned ? { code: 'slow_command', elapsed_ms: Date.now() - startedAt } : undefined,
+      });
+    });
+  });
+}
+
+module.exports = { launch, status, kill, check, parseCheckResult, isFailureList, projectRoot, DEFAULT_GODOT };

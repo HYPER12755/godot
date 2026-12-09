@@ -16,7 +16,9 @@ This is a general game project template: Godot 4.7.2, Rust GDExtension, Nakama s
 
 ## Agent skills
 
-Master operating skills live in `.opencode/skills/` (studio-os, learn, rust-gdextension, rust-porting-gate, studio-addon-policy, studio-online-research, money-release, project-bootstrap, godot-mod-loader, godot-rust-docs). Game-dev domain skills live in `.agents/skills/`: enumerate them all, load `router` first, then load ALL relevant game-dev skills for the task. Never work from memory of a skill. Config changes require restarting opencode.
+Master operating skills live in `.opencode/skills/` (studio-os, learn, rust-gdextension, rust-porting-gate, studio-addon-policy, studio-online-research, money-release, project-bootstrap, godot-mod-loader, godot-rust-docs, gdli-setup, six gdli-* skills, discord-social-sdk). Game-dev domain skills live in `.agents/skills/`: enumerate them all, load `router` first, then load ALL relevant game-dev skills for the task. Never work from memory of a skill. Config changes require restarting opencode.
+
+Addons are curated per category in `studio/docs/addon-manifest.json`; install or upgrade them with `python3 tools/provision-addons.py` and the `addon-provisioner` skill, not by hand.
 
 Hard-won discoveries are permanent: use the `learn` skill and keep `studio/docs/LEARNINGS.md` synced to this file, `plan.md`, `README.md` and `studio/docs/`. See LEARNINGS.md L-0001 (ModLoader autoload order), L-0003 (editor import for new class_name scripts), L-0005 (editor service regenerates `.godot`).
 

@@ -21,6 +21,14 @@ ModLoader="*res://addons/mod_loader/mod_loader.gd"
 EventBus="*res://scripts/core/EventBus.gd"
 ServiceLocator="*res://scripts/core/ServiceLocator.gd"
 godot_mcp_runtime="res://addons/godot-mcp/runtime_bridge.gd"
+GodotAgentCli="*uid://ds0700bmuof4q"
+Dialogic="*uid://ds2q0uclmolvu"
+
+[dialogic]
+
+directories/dch_directory={}
+directories/dtl_directory={}
+layout/style_directory={}
 
 [display]
 
@@ -32,7 +40,7 @@ window/handheld/orientation=4
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/godot-mcp/plugin.cfg", "res://addons/terrain_3d/plugin.cfg", "res://addons/mod_loader/_export_plugin/plugin.cfg")
+enabled=PackedStringArray("res://addons/godot-mcp/plugin.cfg", "res://addons/terrain_3d/plugin.cfg", "res://addons/mod_loader/_export_plugin/plugin.cfg", "res://addons/godot_agent_cli/plugin.cfg", "res://addons/gdUnit4/plugin.cfg", "res://addons/dialogic/plugin.cfg")
 
 [filesystem]
 
@@ -41,6 +49,8 @@ import/blender/enabled=false
 [gdextension]
 
 gametemplate="res://gametemplate.gdextension"
+discord="res://addons/discord_social_sdk/lib/discord.gdextension"
+limboai="res://addons/limboai/bin/limboai.gdextension"
 
 [input]
 
