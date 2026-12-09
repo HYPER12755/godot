@@ -17,10 +17,6 @@ Thumbs.db
 *.swp
 *.swo
 
-.env
-.env.*
-!.env.example
-
 Cargo.lock
 studio/server/nakama/data/
 studio/server/nakama/*.log
