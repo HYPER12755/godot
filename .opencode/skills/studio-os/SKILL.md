@@ -59,7 +59,7 @@ Key runtime facts: autoload `EventBus` emits `game_started`, `game_paused`, `sce
 - GDLI: `gdli status`, `inspect`, `click --diff`, `screenshot` for terminal playtests. Load `gdli-setup` and the matching `gdli-*` skill before use; every UI claim needs a screenshot. Keep GDLI Evolution disabled unless the owner enables it.
 - Runtime verification: windowed Godot with `DISPLAY=:1 ... --rendering-driver opengl3 --audio-driver Dummy`, screenshots via `import -window root`, live tree/property reads through the runtime bridge.
 - Rust: cargo workspace, prebuilt GDExtension, rust-anything tooling for verified ports.
-- Skills: `.opencode/skills/` holds the operating skills (studio-os, learn, rust-gdextension, rust-porting-gate, studio-addon-policy, studio-online-research, money-release, project-bootstrap, godot-mod-loader, godot-rust-docs, gdli-setup, six `gdli-*` workflow skills, discord-social-sdk, addon-provisioner, nakama-realtime-fastpath, fastpath-server, quality-defaults). `.agents/skills/` holds 159 engine, genre, art, audio, level, QA, production and studio skills. Load `router` first, then load ALL relevant game-development skills with the skill tool in batches — engine, gameplay, art, audio, level, UI, QA, performance, production. Never work from memory of a skill or rely on a single one. Enumerate `.agents/skills/*/SKILL.md` at session start so no skill is missed.
+- Skills: `.opencode/skills/` holds the operating skills (studio-os, learn, rust-gdextension, rust-porting-gate, studio-addon-policy, studio-online-research, money-release, project-bootstrap, godot-mod-loader, godot-rust-docs, gdli-setup, six `gdli-*` workflow skills, discord-social-sdk, addon-provisioner, nakama-realtime-fastpath, fastpath-server, quality-defaults, caveman set of 22 skills). `.agents/skills/` holds 159 engine, genre, art, audio, level, QA, production and studio skills. Load `router` first, then load ALL relevant game-development skills with the skill tool in batches — engine, gameplay, art, audio, level, UI, QA, performance, production. Never work from memory of a skill or rely on a single one. Enumerate `.agents/skills/*/SKILL.md` at session start so no skill is missed.
 - Research: websearch/webfetch plus `studio-online-research` rules.
 - People: the user is the owner and final decision-maker. Ask rather than assume on product, money, public releases and destructive changes.
 
@@ -122,7 +122,7 @@ Use `money-release` for the full release and live-ops checklist.
 - For structure questions, print a visual tree with annotations.
 - For decisions, offer concrete options and a recommendation; never a vague "what do you want?".
 - For bad news, say it plainly and give the next safe step.
-- Never use emojis unless the user asks.
+- Never use emojis unless the user asks. The caveman voice skills are opt-in: switch to them only when the user invokes `/caveman` or asks for caveman mode, and stop when asked.
 
 ## 10. Self-check before finishing any task
 
