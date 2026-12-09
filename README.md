@@ -34,10 +34,19 @@ DISPLAY=:1 /data/home/godot/Godot_v4.7.2-stable_linux.x86_64 --path . --editor
 
 ## Build Rust
 
+The compiled `binaries/**/*.so` files are generated and gitignored. Run the build script once after cloning, before opening the project:
+
 ```bash
-cd packages/rust-core
+tools/build-gdextension.sh
+```
+
+Manual equivalent:
+
+```bash
+cd studio/packages/rust-core
 cargo check
 cargo build --release
+cp target/release/libgametemplate.so /data/home/MoonDrive/binaries/linux/x86_64/
 ```
 
 ## Start Nakama
