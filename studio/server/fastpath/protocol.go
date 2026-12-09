@@ -6,13 +6,15 @@ import (
 )
 
 const (
-	Magic      byte = 0x47
-	Version    byte = 1
-	TypeHello  byte = 1
-	TypeAck    byte = 2
-	TypeData   byte = 3
-	TypePing   byte = 4
-	MaxPayload      = 65535
+	Magic        byte = 0x47
+	Version      byte = 1
+	TypeHello    byte = 1
+	TypeAck      byte = 2
+	TypeData     byte = 3
+	TypePing     byte = 4
+	FlagReliable byte = 1 << 0
+	FlagDelta    byte = 1 << 1
+	MaxPayload        = 65535
 )
 
 type DataPacket struct {
@@ -110,4 +112,63 @@ func ParsePing(p []byte) (uint64, error) {
 		return 0, errors.New("bad ping")
 	}
 	return binary.LittleEndian.Uint64(p[3:11]), nil
+}
+
+func BuildDelta(old, current []byte, version uint16) []byte {
+	out := make([]byte, 4)
+	binary.LittleEndian.PutUint16(out[0:2], version)
+	changes := 0
+	for i := 0; i < len(current) && i < len(old); i++ {
+		if old[i] != current[i] {
+			changes++
+		}
+	}
+	if len(current) > len(old) {
+		changes++
+	}
+	binary.LittleEndian.PutUint16(out[2:4], uint16(changes))
+	for i := 0; i < len(current) && i < len(old); i++ {
+		if old[i] != current[i] {
+			entry := make([]byte, 4)
+			binary.LittleEndian.PutUint16(entry[0:2], uint16(i))
+			binary.LittleEndian.PutUint16(entry[2:4], 1)
+			out = append(out, entry...)
+			out = append(out, current[i])
+		}
+	}
+	if len(current) > len(old) {
+		entry := make([]byte, 4)
+		binary.LittleEndian.PutUint16(entry[0:2], uint16(len(old)))
+		binary.LittleEndian.PutUint16(entry[2:4], uint16(len(current)-len(old)))
+		out = append(out, entry...)
+		out = append(out, current[len(old):]...)
+	}
+	return out
+}
+
+func ApplyDelta(base []byte, delta []byte) ([]byte, uint16, error) {
+	if len(delta) < 4 {
+		return nil, 0, errors.New("short delta")
+	}
+	version := binary.LittleEndian.Uint16(delta[0:2])
+	count := int(binary.LittleEndian.Uint16(delta[2:4]))
+	out := append([]byte(nil), base...)
+	pos := 4
+	for i := 0; i < count; i++ {
+		if len(delta) < pos+4 {
+			return nil, 0, errors.New("short delta entry")
+		}
+		offset := int(binary.LittleEndian.Uint16(delta[pos : pos+2]))
+		length := int(binary.LittleEndian.Uint16(delta[pos+2 : pos+4]))
+		pos += 4
+		if len(delta) < pos+length {
+			return nil, 0, errors.New("short delta bytes")
+		}
+		for offset+length > len(out) {
+			out = append(out, 0)
+		}
+		copy(out[offset:], delta[pos:pos+length])
+		pos += length
+	}
+	return out, version, nil
 }

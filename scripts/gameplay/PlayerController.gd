@@ -1,9 +1,10 @@
 extends CharacterBody3D
 
-@export var move_speed: float = 6.0
-@export var sprint_multiplier: float = 1.6
-@export var jump_velocity: float = 5.0
-@export var gravity: float = 9.8
+@export var move_speed: float = 7.0
+@export var sprint_multiplier: float = 1.8
+@export var jump_velocity: float = 6.0
+@export var gravity: float = 22.0
+@export var rotation_speed: float = 12.0
 
 func _physics_process(delta: float) -> void:
 	var input := Vector2(
@@ -26,4 +27,4 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	if direction.length() > 0.01:
-		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
+		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * rotation_speed)

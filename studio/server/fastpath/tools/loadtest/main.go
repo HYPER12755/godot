@@ -34,6 +34,8 @@ func main() {
 	workers := flag.Int("workers", 4, "concurrent workers")
 	payloadSize := flag.Int("payload", 64, "payload bytes")
 	matchID := flag.String("match", "bench-match", "match id")
+	delta := flag.Bool("delta", false, "request delta-compressed echoes")
+	mutate := flag.Int("mutate", 0, "bytes changed per message")
 	flag.Parse()
 
 	addr, err := net.ResolveUDPAddr("udp", *addrFlag)
@@ -75,11 +77,21 @@ func main() {
 				results <- result{Errors: *messages}
 				return
 			}
+			workerPayload := append([]byte(nil), payload...)
+			baseline := []byte(nil)
 			errs := 0
 			for i := 0; i < *messages; i++ {
 				seq := uint32(i + 1)
+				for m := 0; m < *mutate; m++ {
+					idx := (int(seq) * (m + 7)) % len(workerPayload)
+					workerPayload[idx] = byte(seq >> (8 * (m % 4)))
+				}
+				flags := byte(0)
+				if *delta {
+					flags |= fastpath.FlagDelta
+				}
 				begin := time.Now()
-				if _, err := conn.Write(fastpath.BuildData(session, workerMatch, 1, seq, 0, payload)); err != nil {
+				if _, err := conn.Write(fastpath.BuildData(session, workerMatch, 1, seq, flags, workerPayload)); err != nil {
 					errs++
 					continue
 				}
@@ -92,6 +104,20 @@ func main() {
 				if err != nil || response.Seq != seq {
 					errs++
 					continue
+				}
+				if response.Flags&fastpath.FlagDelta != 0 {
+					rebuilt, _, applyErr := fastpath.ApplyDelta(baseline, response.Payload)
+					if applyErr != nil || string(rebuilt) != string(workerPayload) {
+						errs++
+						continue
+					}
+					baseline = rebuilt
+				} else {
+					baseline = append(baseline[:0], response.Payload...)
+					if string(baseline) != string(workerPayload) {
+						errs++
+						continue
+					}
 				}
 				results <- result{RTT: time.Since(begin)}
 			}

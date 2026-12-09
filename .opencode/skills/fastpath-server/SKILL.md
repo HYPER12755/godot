@@ -24,11 +24,11 @@ Server: `go build -o /data/tmp/opencode/fastpath-server ./cmd/fastpath` from `st
 
 ## Protocol
 
-`magic 0x47`, `version 1`; types HELLO=1, ACK=2, DATA=3, PING=4; little-endian integers. HELLO carries a Nakama token; ACK returns a session u64. DATA carries session, op code, sequence, flags, match id and raw payload. Server echoes DATA to sender and broadcasts to other peers in the same match. PING is echoed for RTT.
+`magic 0x47`, `version 1`; types HELLO=1, ACK=2, DATA=3, PING=4; little-endian integers. HELLO carries a Nakama token; ACK returns a session u64. DATA carries session, op code, sequence, flags, match id and raw payload. Server echoes DATA to sender and broadcasts to other peers in the same match. PING is echoed for RTT. Flag bit 1 is reliable, bit 2 is delta. Delta payload is `[version u16][change count u16][offset u16][length u16][bytes]...`; the first message in a stream is raw, later ones carry only changed bytes. `FastPathClient.delta_compression` defaults to true.
 
 ## Performance
 
-Measured loopback: ~213k msgs/s, p50 ~15 µs, p95 ~33 µs, p99 ~45 µs, 0 errors over 12,000 messages. Full numbers: `studio/docs/fastpath-bench-results.md`. Nakama codec numbers: `studio/docs/nakama-bench-results.md`.
+Battle test with 8 mutated bytes per message: raw echo ~131k msg/s, p50 ~16 µs, 1.2 MB outbound; delta echo ~346k msg/s, p50 ~10 µs, 776 KB outbound — roughly 2× throughput, 2× lower latency, 35% fewer bytes. Four receive workers were slower due to mutex contention, so the default is 1. Full matrix: `studio/docs/fastpath-bench-results.md`. Nakama codec numbers: `studio/docs/nakama-bench-results.md`.
 
 ## Rules
 
